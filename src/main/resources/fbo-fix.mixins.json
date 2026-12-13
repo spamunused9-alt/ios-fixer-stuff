@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.fbofix.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["FramebufferMixin"],
+  "injectors": { "defaultRequire": 0 }
+}
