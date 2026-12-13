@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.fbofix.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["FramebufferMixin"],
+  "client": ["GlStateManagerMixin"],
   "injectors": { "defaultRequire": 0 }
 }

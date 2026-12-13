@@ -3,7 +3,7 @@
   "id": "fbo-fix",
   "version": "${version}",
   "name": "FBO Fix",
-  "description": "Re-clears depth on custom framebuffers with glClearBufferfv for GLES/ANGLE-backed renderers.",
+  "description": "Replaces scaled glBlitFramebuffer on the main framebuffer with a shader blit for GLES/ANGLE-backed renderers.",
   "license": "MIT",
   "environment": "client",
   "mixins": ["fbo-fix.mixins.json"],
