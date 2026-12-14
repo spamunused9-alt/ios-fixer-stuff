@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.nio.ByteBuffer;
 
@@ -29,6 +30,18 @@ import java.nio.ByteBuffer;
 public abstract class GlStateManagerMixin {
     @Unique private static final Logger FBOFIX_LOG = LoggerFactory.getLogger("fbo-fix");
     @Unique private static int fbofix$logs;
+    @Unique private static int fbofix$mapLogs;
+
+    /** Diagnostic only: video clip capture maps a pixel-pack buffer; log if the map fails. */
+    @Inject(method = "_glMapBuffer", at = @At("RETURN"), require = 0)
+    private static void fbofix$checkMap(int target, int access, CallbackInfoReturnable<ByteBuffer> cir) {
+        if (cir.getReturnValue() == null && fbofix$mapLogs < 3) {
+            fbofix$mapLogs++;
+            FBOFIX_LOG.warn("glMapBuffer(target=0x{}, access=0x{}) returned null (GL error 0x{})",
+                    Integer.toHexString(target), Integer.toHexString(access),
+                    Integer.toHexString(GL11.glGetError()));
+        }
+    }
 
     @Inject(method = "_glBlitFrameBuffer", at = @At("HEAD"), cancellable = true, require = 0)
     private static void fbofix$scaledBlit(int sx0, int sy0, int sx1, int sy1,

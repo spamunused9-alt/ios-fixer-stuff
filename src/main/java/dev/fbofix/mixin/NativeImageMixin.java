@@ -1,7 +1,5 @@
 package dev.fbofix.mixin;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.texture.NativeImage;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
@@ -28,6 +26,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class NativeImageMixin {
     @Unique private static final Logger FBOFIX_LOG = LoggerFactory.getLogger("fbo-fix");
     @Unique private static int fbofix$logs;
+    @Unique private static int fbofix$lastW;
+    @Unique private static int fbofix$lastH;
 
     @Shadow private long pointer;
 
@@ -41,8 +41,7 @@ public abstract class NativeImageMixin {
     private void fbofix$readViaFbo(int level, boolean removeAlpha, CallbackInfo ci) {
         if (level != 0 || this.pointer == 0L || this.getFormat() != NativeImage.Format.RGBA) return;
         int tex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
-        if (tex == 0 || (main != null && tex == main.getColorAttachment())) return;
+        if (tex == 0) return;
 
         int w = this.getWidth();
         int h = this.getHeight();
@@ -75,11 +74,21 @@ public abstract class NativeImageMixin {
                 MemoryUtil.memPutByte(p, (byte) -1);
             }
         }
-        if (fbofix$logs < 3) {
+        if (fbofix$logs < 12 && (w != fbofix$lastW || h != fbofix$lastH)) {
             fbofix$logs++;
-            int c = MemoryUtil.memGetInt(this.pointer + ((long) (h / 2) * w + w / 2) * 4L);
-            FBOFIX_LOG.info("Read texture {} ({}x{}) via FBO; center pixel (ABGR int) = 0x{}",
-                    tex, w, h, Integer.toHexString(c));
+            fbofix$lastW = w;
+            fbofix$lastH = h;
+            long total = (long) w * h;
+            long step = Math.max(1L, total / 4096L);
+            int sampled = 0;
+            int lit = 0;
+            for (long i = 0; i < total; i += step) {
+                int c = MemoryUtil.memGetInt(this.pointer + i * 4L);
+                sampled++;
+                if ((c & 0x00FFFFFF) != 0) lit++;
+            }
+            FBOFIX_LOG.info("Read texture {} ({}x{}) via FBO; non-black samples {}/{}",
+                    tex, w, h, lit, sampled);
         }
         ci.cancel();
     }
