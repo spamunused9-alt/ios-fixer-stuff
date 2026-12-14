@@ -3,7 +3,7 @@
   "id": "fbo-fix",
   "version": "${version}",
   "name": "FBO Fix",
-  "description": "Replaces scaled glBlitFramebuffer on the main framebuffer with a shader blit for GLES/ANGLE-backed renderers.",
+  "description": "Fixes framebuffer and pixel readback (screenshots, camera previews, video clips) on GLES-backed renderers such as MobileGL on iOS.",
   "license": "MIT",
   "environment": "client",
   "mixins": ["fbo-fix.mixins.json"],
