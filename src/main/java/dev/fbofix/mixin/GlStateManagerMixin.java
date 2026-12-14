@@ -8,6 +8,7 @@ import net.minecraft.client.gl.Framebuffer;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.system.MemoryStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,17 +17,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.nio.ByteBuffer;
+
 /**
  * Mods such as HandyPhone downscale the main framebuffer into a small one with
  * glBlitFramebuffer(COLOR, LINEAR) and then read that back. Vanilla F2 never does a
- * scaled blit. On the GLES-backed renderer the scaled blit leaves the target
- * unwritten (static / black). Do the same copy as a normal textured draw instead.
- * Only the main-framebuffer -> other-framebuffer scaled color blit is replaced.
+ * scaled blit. Do the same copy as a normal textured draw instead. Only the
+ * main-framebuffer -> other-framebuffer scaled color blit is replaced.
  */
 @Mixin(GlStateManager.class)
 public abstract class GlStateManagerMixin {
     @Unique private static final Logger FBOFIX_LOG = LoggerFactory.getLogger("fbo-fix");
-    @Unique private static boolean fbofix$logged;
+    @Unique private static int fbofix$logs;
 
     @Inject(method = "_glBlitFrameBuffer", at = @At("HEAD"), cancellable = true, require = 0)
     private static void fbofix$scaledBlit(int sx0, int sy0, int sx1, int sy1,
@@ -62,9 +64,18 @@ public abstract class GlStateManagerMixin {
             if (depth) GlStateManager._enableDepthTest();
             if (blend) GlStateManager._enableBlend();
         }
-        if (!fbofix$logged) {
-            fbofix$logged = true;
-            FBOFIX_LOG.info("Replaced scaled glBlitFramebuffer ({}x{} -> {}x{}) with shader blit", sx1, sy1, dx1, dy1);
+
+        if (fbofix$logs < 3) {
+            fbofix$logs++;
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                ByteBuffer px = stack.malloc(4);
+                GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, draw);
+                GL11.glReadPixels(dx1 / 2, dy1 / 2, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, px);
+                GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.fbo);
+                FBOFIX_LOG.info("Shader blit {}x{} -> {}x{}; center pixel RGBA = {},{},{},{}",
+                        sx1, sy1, dx1, dy1,
+                        px.get(0) & 255, px.get(1) & 255, px.get(2) & 255, px.get(3) & 255);
+            }
         }
         ci.cancel();
     }
