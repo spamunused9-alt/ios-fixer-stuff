@@ -62,7 +62,7 @@ public abstract class PboReadbackMixin {
         ci.cancel();
     }
 
-    @Inject(method = "_glMapBuffer", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "_glMapBuffer(II)Ljava/nio/ByteBuffer;", at = @At("HEAD"), cancellable = true, require = 0)
     private static void fbofix$mapClientMemory(int target, int access, CallbackInfoReturnable<ByteBuffer> cir) {
         if (target != GL21.GL_PIXEL_PACK_BUFFER) return;
         ByteBuffer buf = FBOFIX_PBO.get(GL11.glGetInteger(GL21.GL_PIXEL_PACK_BUFFER_BINDING));

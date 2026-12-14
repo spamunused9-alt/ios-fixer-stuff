@@ -33,7 +33,7 @@ public abstract class GlStateManagerMixin {
     @Unique private static int fbofix$mapLogs;
 
     /** Diagnostic only: video clip capture maps a pixel-pack buffer; log if the map fails. */
-    @Inject(method = "_glMapBuffer", at = @At("RETURN"), require = 0)
+    @Inject(method = "_glMapBuffer(II)Ljava/nio/ByteBuffer;", at = @At("RETURN"), require = 0)
     private static void fbofix$checkMap(int target, int access, CallbackInfoReturnable<ByteBuffer> cir) {
         if (cir.getReturnValue() == null && fbofix$mapLogs < 3) {
             fbofix$mapLogs++;
