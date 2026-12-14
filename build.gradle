@@ -26,6 +26,10 @@ tasks.withType(JavaCompile).configureEach {
 // HandyPhoneSyncMixin targets classes of another mod that is not on the compile classpath, which
 // the Mixin annotation processor rejects. Compile it separately without the processor.
 sourceSets {
+    main {
+        // stale copy from older uploads; the live one is in src/syncmixin
+        java.exclude '**/HandyPhoneSyncMixin.java'
+    }
     syncmixin {
         compileClasspath += sourceSets.main.compileClasspath
     }
