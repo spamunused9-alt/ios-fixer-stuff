@@ -27,7 +27,7 @@ import java.util.Map;
  */
 @Mixin(GlStateManager.class)
 public abstract class PboReadbackMixin {
-    @Unique private static final Logger FBOFIX_LOG = LoggerFactory.getLogger("fbo-fix");
+    @Unique private static final Logger FBOFIX_PBO_LOG = LoggerFactory.getLogger("fbo-fix");
     @Unique private static final Map<Integer, ByteBuffer> FBOFIX_PBO = new HashMap<>();
     @Unique private static boolean fbofix$logged;
 
@@ -57,7 +57,7 @@ public abstract class PboReadbackMixin {
         }
         if (!fbofix$logged) {
             fbofix$logged = true;
-            FBOFIX_LOG.info("Emulating pixel-pack-buffer readback in client memory ({}x{})", w, h);
+            FBOFIX_PBO_LOG.info("Emulating pixel-pack-buffer readback in client memory ({}x{})", w, h);
         }
         ci.cancel();
     }

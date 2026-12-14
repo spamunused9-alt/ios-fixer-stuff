@@ -21,6 +21,8 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     it.options.release = 21
+    // HandyPhoneSyncMixin targets classes of another mod that is not on the compile classpath.
+    it.options.compilerArgs += ['-AdisableTargetValidator=true', '-AdisableTargetExport=true']
 }
 
 java {
